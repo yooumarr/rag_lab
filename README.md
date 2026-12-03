@@ -23,4 +23,4 @@ uv run python -m rag_lab.mcp_server
 
 Treat the MCP token like a password. The database stores only its hash; revoking tokens in the app invalidates existing clients. This is a local stdio MCP setup, not a remotely hosted HTTP MCP endpoint.
 
-Semantic note search uses FastEmbed on the local machine. Its downloaded model cache and the SQLite databases are local runtime data and are ignored by Git.
+PDF retrieval and private-note semantic search both use OpenRouter's `text-embedding-3-small` model. Note vectors are stored in SQLite and kept scoped to their owner. Switching embedding models causes existing note vectors to be rebuilt on the next note search. The SQLite databases remain local runtime data and are ignored by Git.
