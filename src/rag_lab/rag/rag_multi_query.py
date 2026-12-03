@@ -47,5 +47,21 @@ def execute_multi_query(llm: TokenTrackingLLM, retriever: Any, history: str, que
     return {"response": response, "details": {"generated_queries": queries}}
 
 
-def run_multi_query_with_metrics(query: str, conversation_id: str | None = None, exchange_limit: int = 5, retriever: Any | None = None) -> dict[str, Any]:
-    return run_strategy_with_metrics(query, "Multi query", lambda llm, active_retriever, history: execute_multi_query(llm, active_retriever, history, query), conversation_id, retriever, exchange_limit)
+def run_multi_query_with_metrics(
+    query: str,
+    conversation_id: str | None = None,
+    exchange_limit: int = 5,
+    retriever: Any | None = None,
+    owner_id: str | None = None,
+) -> dict[str, Any]:
+    return run_strategy_with_metrics(
+        query,
+        "Multi query",
+        lambda llm, active_retriever, history: execute_multi_query(
+            llm, active_retriever, history, query
+        ),
+        conversation_id,
+        retriever,
+        exchange_limit,
+        owner_id,
+    )

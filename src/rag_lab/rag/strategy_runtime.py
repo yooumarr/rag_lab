@@ -27,13 +27,14 @@ def run_strategy_with_metrics(
     conversation_id: str | None = None,
     retriever: Any | None = None,
     exchange_limit: int = 5,
+    owner_id: str | None = None,
 ) -> dict[str, Any]:
     hyde = importlib.import_module(f"{__package__}.rag_hyde")
     if exchange_limit < 1:
         raise ValueError("exchange_limit must be at least 1")
 
-    conversation_id = conversation_id or hyde.create_conversation()
-    conversation = hyde.get_conversation(conversation_id)
+    conversation_id = conversation_id or hyde.create_conversation(owner_id)
+    conversation = hyde.get_conversation(conversation_id, owner_id)
     if conversation is None:
         raise ValueError(f"Unknown conversation ID: {conversation_id}")
 

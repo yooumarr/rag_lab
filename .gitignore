@@ -8,6 +8,11 @@ __pycache__/
 *.py[cod]
 
 # Local databases and experiment artifacts
+notes.db
+notes.db-shm
+notes.db-wal
+notes.db-journal
+.cache/
 rag_usage.db
 rag_usage.db-shm
 rag_usage.db-wal

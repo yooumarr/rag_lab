@@ -23,6 +23,19 @@ if tracking_uri:
 
 DATABASE_PATH = Path(__file__).resolve().parents[3] / "rag_usage.db"
 
+
+def _positive_env_int(name: str, default: int) -> int:
+    try:
+        return max(1, int(os.getenv(name, str(default))))
+    except ValueError:
+        return default
+
+
+GUEST_SESSION_TTL_MINUTES = _positive_env_int("GUEST_SESSION_TTL_MINUTES", 30)
+USER_REQUESTS_PER_HOUR = _positive_env_int("USER_REQUESTS_PER_HOUR", 10)
+USER_REQUESTS_PER_DAY = _positive_env_int("USER_REQUESTS_PER_DAY", 30)
+GLOBAL_REQUESTS_PER_DAY = _positive_env_int("GLOBAL_REQUESTS_PER_DAY", 100)
+
 question = (
     "What is a support vector machine and what is the main process that"
     " actually makes it work?"
@@ -104,12 +117,15 @@ def initialize_usage_database() -> None:
                 created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
                 updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
                 summary TEXT NOT NULL DEFAULT '',
-                summarized_through_id INTEGER NOT NULL DEFAULT 0
+                summarized_through_id INTEGER NOT NULL DEFAULT 0,
+                owner_id TEXT
             )"""
         )
         conversation_columns = {
             row[1] for row in connection.execute("PRAGMA table_info(conversations)")
         }
+        if "owner_id" not in conversation_columns:
+            connection.execute("ALTER TABLE conversations ADD COLUMN owner_id TEXT")
         if "summarized_through_id" not in conversation_columns:
             connection.execute(
                 "ALTER TABLE conversations ADD COLUMN summarized_through_id INTEGER NOT NULL DEFAULT 0"
@@ -123,27 +139,109 @@ def initialize_usage_database() -> None:
                 created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             )"""
         )
+        connection.execute(
+            """CREATE TABLE IF NOT EXISTS guest_sessions (
+                id TEXT PRIMARY KEY,
+                last_seen_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )"""
+        )
+        connection.execute(
+            """CREATE TABLE IF NOT EXISTS request_events (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                principal_id TEXT NOT NULL,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )"""
+        )
+        connection.execute(
+            "CREATE INDEX IF NOT EXISTS idx_request_events_principal_created "
+            "ON request_events (principal_id, created_at)"
+        )
 
 
-def create_conversation() -> str:
+def create_guest_session() -> str:
+    initialize_usage_database()
+    session_id = str(uuid4())
+    with sqlite3.connect(DATABASE_PATH) as connection:
+        connection.execute("INSERT INTO guest_sessions (id) VALUES (?)", (session_id,))
+    return session_id
+
+
+def touch_guest_session(session_id: str) -> bool:
+    initialize_usage_database()
+    with sqlite3.connect(DATABASE_PATH) as connection:
+        cursor = connection.execute(
+            "UPDATE guest_sessions SET last_seen_at = CURRENT_TIMESTAMP WHERE id = ?",
+            (session_id,),
+        )
+    return cursor.rowcount == 1
+
+
+def _delete_guest_session_records(connection: sqlite3.Connection, session_id: str) -> None:
+    principal_id = f"guest:{session_id}"
+    connection.execute(
+        "DELETE FROM hyde_runs WHERE conversation_id IN "
+        "(SELECT id FROM conversations WHERE owner_id = ?)",
+        (principal_id,),
+    )
+    connection.execute(
+        "DELETE FROM conversation_messages WHERE conversation_id IN "
+        "(SELECT id FROM conversations WHERE owner_id = ?)",
+        (principal_id,),
+    )
+    connection.execute("DELETE FROM conversations WHERE owner_id = ?", (principal_id,))
+    connection.execute("DELETE FROM guest_sessions WHERE id = ?", (session_id,))
+
+
+def delete_guest_session(session_id: str) -> None:
+    initialize_usage_database()
+    with sqlite3.connect(DATABASE_PATH) as connection:
+        _delete_guest_session_records(connection, session_id)
+
+
+def delete_expired_guest_sessions(ttl_minutes: int = GUEST_SESSION_TTL_MINUTES) -> int:
+    initialize_usage_database()
+    with sqlite3.connect(DATABASE_PATH) as connection:
+        expired = connection.execute(
+            "SELECT id FROM guest_sessions WHERE last_seen_at <= datetime('now', ?)",
+            (f"-{max(1, ttl_minutes)} minutes",),
+        ).fetchall()
+        for (session_id,) in expired:
+            _delete_guest_session_records(connection, session_id)
+        connection.execute(
+            "DELETE FROM request_events WHERE created_at < datetime('now', '-2 days')"
+        )
+    return len(expired)
+
+
+def create_conversation(owner_id: str | None = None) -> str:
     initialize_usage_database()
     conversation_id = str(uuid4())
     with sqlite3.connect(DATABASE_PATH) as connection:
         connection.execute(
-            "INSERT INTO conversations (id) VALUES (?)", (conversation_id,)
+            "INSERT INTO conversations (id, owner_id) VALUES (?, ?)",
+            (conversation_id, owner_id),
         )
     return conversation_id
 
 
-def get_conversation(conversation_id: str) -> dict[str, Any] | None:
+def get_conversation(
+    conversation_id: str, owner_id: str | None = None
+) -> dict[str, Any] | None:
     initialize_usage_database()
     with sqlite3.connect(DATABASE_PATH) as connection:
         connection.row_factory = sqlite3.Row
-        conversation = connection.execute(
-            """SELECT id, summary, summarized_through_id FROM conversations
-               WHERE id = ?""",
-            (conversation_id,),
-        ).fetchone()
+        if owner_id is None:
+            conversation = connection.execute(
+                """SELECT id, summary, summarized_through_id FROM conversations
+                   WHERE id = ?""",
+                (conversation_id,),
+            ).fetchone()
+        else:
+            conversation = connection.execute(
+                """SELECT id, summary, summarized_through_id FROM conversations
+                   WHERE id = ? AND owner_id = ?""",
+                (conversation_id, owner_id),
+            ).fetchone()
         if conversation is None:
             return None
         messages = connection.execute(
@@ -160,19 +258,74 @@ def get_conversation(conversation_id: str) -> dict[str, Any] | None:
     }
 
 
-def get_recent_conversations(limit: int = 20) -> list[dict[str, Any]]:
+def get_recent_conversations(
+    limit: int = 20, owner_id: str | None = None
+) -> list[dict[str, Any]]:
     initialize_usage_database()
     with sqlite3.connect(DATABASE_PATH) as connection:
         connection.row_factory = sqlite3.Row
-        conversations = connection.execute(
-            """SELECT c.id, c.created_at, c.updated_at, c.summary,
-                      COUNT(DISTINCT r.id) AS message_count
-               FROM conversations c LEFT JOIN hyde_runs r
-                 ON r.conversation_id = c.id
-               GROUP BY c.id ORDER BY c.updated_at DESC LIMIT ?""",
-            (limit,),
-        ).fetchall()
+        if owner_id is None:
+            conversations = connection.execute(
+                """SELECT c.id, c.created_at, c.updated_at, c.summary,
+                          COUNT(DISTINCT r.id) AS message_count
+                   FROM conversations c LEFT JOIN hyde_runs r
+                     ON r.conversation_id = c.id
+                   GROUP BY c.id ORDER BY c.updated_at DESC LIMIT ?""",
+                (limit,),
+            ).fetchall()
+        else:
+            conversations = connection.execute(
+                """SELECT c.id, c.created_at, c.updated_at, c.summary,
+                          COUNT(DISTINCT r.id) AS message_count
+                   FROM conversations c LEFT JOIN hyde_runs r
+                     ON r.conversation_id = c.id
+                   WHERE c.owner_id = ?
+                   GROUP BY c.id ORDER BY c.updated_at DESC LIMIT ?""",
+                (owner_id, limit),
+            ).fetchall()
     return [dict(row) for row in conversations]
+
+
+def reserve_request(principal_id: str) -> tuple[bool, int, str | None]:
+    """Atomically enforce per-principal and app-wide request quotas."""
+    initialize_usage_database()
+    with sqlite3.connect(DATABASE_PATH, timeout=10) as connection:
+        connection.execute("BEGIN IMMEDIATE")
+        connection.execute(
+            "DELETE FROM request_events WHERE created_at < datetime('now', '-2 days')"
+        )
+        principal_hour = connection.execute(
+            """SELECT COUNT(*), MIN(created_at) FROM request_events
+               WHERE principal_id = ? AND created_at >= datetime('now', '-1 hour')""",
+            (principal_id,),
+        ).fetchone()
+        principal_day = connection.execute(
+            """SELECT COUNT(*), MIN(created_at) FROM request_events
+               WHERE principal_id = ? AND created_at >= datetime('now', '-1 day')""",
+            (principal_id,),
+        ).fetchone()
+        global_day = connection.execute(
+            """SELECT COUNT(*), MIN(created_at) FROM request_events
+               WHERE created_at >= datetime('now', '-1 day')"""
+        ).fetchone()
+
+        limits = (
+            (principal_hour, USER_REQUESTS_PER_HOUR, 3600, "hourly visitor limit"),
+            (principal_day, USER_REQUESTS_PER_DAY, 86400, "daily visitor limit"),
+            (global_day, GLOBAL_REQUESTS_PER_DAY, 86400, "daily app limit"),
+        )
+        for (count, oldest), limit, window_seconds, reason in limits:
+            if count >= limit:
+                elapsed = connection.execute(
+                    "SELECT CAST(strftime('%s', 'now') - strftime('%s', ?) AS INTEGER)",
+                    (oldest,),
+                ).fetchone()[0]
+                return False, max(1, window_seconds - int(elapsed or 0)), reason
+
+        connection.execute(
+            "INSERT INTO request_events (principal_id) VALUES (?)", (principal_id,)
+        )
+    return True, 0, None
 
 
 def _message_usage(message: Any) -> tuple[int, int]:
@@ -260,6 +413,7 @@ def run_hyde_rag_with_metrics(
     conversation_id: str | None = None,
     exchange_limit: int = 5,
     retriever: Any | None = None,
+    owner_id: str | None = None,
 ) -> dict[str, Any]:
     mlflow.update_current_trace(
         tags={"pipeline": "rag", "retrieval_method": "hyde"},
@@ -268,8 +422,8 @@ def run_hyde_rag_with_metrics(
 
     if exchange_limit < 1:
         raise ValueError("exchange_limit must be at least 1")
-    conversation_id = conversation_id or create_conversation()
-    conversation = get_conversation(conversation_id)
+    conversation_id = conversation_id or create_conversation(owner_id)
+    conversation = get_conversation(conversation_id, owner_id)
     if conversation is None:
         raise ValueError(f"Unknown conversation ID: {conversation_id}")
 
@@ -389,6 +543,10 @@ def run_hyde_rag_with_metrics(
                 (conversation_id,),
             )
 
+    updated_conversation = get_conversation(conversation_id, owner_id)
+    if updated_conversation is None:
+        raise RuntimeError("Conversation ended before the response could be loaded.")
+
     return {
         "id": run_id,
         "conversation_id": conversation_id,
@@ -404,7 +562,7 @@ def run_hyde_rag_with_metrics(
         "cost_usd": cost_usd,
         "model": model,
         "conversation_summary": updated_summary,
-        "conversation_history": get_conversation(conversation_id)["messages"],
+        "conversation_history": updated_conversation["messages"],
     }
 
 

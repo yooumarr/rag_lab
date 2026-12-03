@@ -46,6 +46,7 @@ def run_step_back_with_metrics(
     conversation_id: str | None = None,
     exchange_limit: int = 5,
     retriever: Any | None = None,
+    owner_id: str | None = None,
 ) -> dict[str, Any]:
     return run_strategy_with_metrics(
         query,
@@ -56,6 +57,7 @@ def run_step_back_with_metrics(
         conversation_id,
         retriever,
         exchange_limit,
+        owner_id,
     )
 
 

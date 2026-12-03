@@ -46,5 +46,21 @@ def execute_rag_fusion(llm: TokenTrackingLLM, retriever: Any, history: str, ques
     return {"response": response, "details": {"generated_queries": queries}}
 
 
-def run_rag_fusion_with_metrics(query: str, conversation_id: str | None = None, exchange_limit: int = 5, retriever: Any | None = None) -> dict[str, Any]:
-    return run_strategy_with_metrics(query, "RAG fusion", lambda llm, active_retriever, history: execute_rag_fusion(llm, active_retriever, history, query), conversation_id, retriever, exchange_limit)
+def run_rag_fusion_with_metrics(
+    query: str,
+    conversation_id: str | None = None,
+    exchange_limit: int = 5,
+    retriever: Any | None = None,
+    owner_id: str | None = None,
+) -> dict[str, Any]:
+    return run_strategy_with_metrics(
+        query,
+        "RAG fusion",
+        lambda llm, active_retriever, history: execute_rag_fusion(
+            llm, active_retriever, history, query
+        ),
+        conversation_id,
+        retriever,
+        exchange_limit,
+        owner_id,
+    )

@@ -53,5 +53,21 @@ def execute_decomposition(llm: TokenTrackingLLM, retriever: Any, history: str, q
     return {"response": response, "details": {"subquestions": subquestions, "subanswers": [answer for _, answer in pairs]}}
 
 
-def run_decomposition_with_metrics(query: str, conversation_id: str | None = None, exchange_limit: int = 5, retriever: Any | None = None) -> dict[str, Any]:
-    return run_strategy_with_metrics(query, "Decomposition", lambda llm, active_retriever, history: execute_decomposition(llm, active_retriever, history, query), conversation_id, retriever, exchange_limit)
+def run_decomposition_with_metrics(
+    query: str,
+    conversation_id: str | None = None,
+    exchange_limit: int = 5,
+    retriever: Any | None = None,
+    owner_id: str | None = None,
+) -> dict[str, Any]:
+    return run_strategy_with_metrics(
+        query,
+        "Decomposition",
+        lambda llm, active_retriever, history: execute_decomposition(
+            llm, active_retriever, history, query
+        ),
+        conversation_id,
+        retriever,
+        exchange_limit,
+        owner_id,
+    )
