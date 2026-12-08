@@ -43,14 +43,20 @@ def execute_decomposition(llm: TokenTrackingLLM, retriever: Any, history: str, q
     generated = PARSER.parse(llm.invoke(DECOMPOSE_PROMPT.invoke({"question": question})).content)
     subquestions = _parse_subquestions(generated, question)
     pairs: list[tuple[str, str]] = []
+    retrieved_documents: list[Any] = []
     for subquestion in subquestions:
         context = retriever.invoke(subquestion)
+        retrieved_documents.extend(context)
         earlier_pairs = "\n\n".join(f"Question: {q}\nAnswer: {a}" for q, a in pairs) or "None yet."
         answer = PARSER.parse(llm.invoke(SUBANSWER_PROMPT.invoke({"history": history, "q_a_pairs": earlier_pairs, "context": context, "question": subquestion})).content)
         pairs.append((subquestion, answer))
     formatted_pairs = "\n\n".join(f"Question: {q}\nAnswer: {a}" for q, a in pairs)
     response = PARSER.parse(llm.invoke(SYNTHESIS_PROMPT.invoke({"history": history, "context": formatted_pairs, "question": question})).content)
-    return {"response": response, "details": {"subquestions": subquestions, "subanswers": [answer for _, answer in pairs]}}
+    return {
+        "response": response,
+        "details": {"subquestions": subquestions, "subanswers": [answer for _, answer in pairs]},
+        "retrieved_documents": retrieved_documents,
+    }
 
 
 def run_decomposition_with_metrics(

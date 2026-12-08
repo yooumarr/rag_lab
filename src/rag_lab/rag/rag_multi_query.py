@@ -42,9 +42,14 @@ def get_unique_union(document_groups: list[list[Any]]) -> list[Any]:
 def execute_multi_query(llm: TokenTrackingLLM, retriever: Any, history: str, question: str) -> dict[str, Any]:
     generated = PARSER.parse(llm.invoke(QUERY_PROMPT.invoke({"question": question})).content)
     queries = _parse_queries(generated, question)
-    docs = get_unique_union([retriever.invoke(query) for query in queries])
+    retrieved_documents = [retriever.invoke(query) for query in queries]
+    docs = get_unique_union(retrieved_documents)
     response = PARSER.parse(llm.invoke(ANSWER_PROMPT.invoke({"history": history, "context": docs, "question": question})).content)
-    return {"response": response, "details": {"generated_queries": queries}}
+    return {
+        "response": response,
+        "details": {"generated_queries": queries},
+        "retrieved_documents": [doc for group in retrieved_documents for doc in group],
+    }
 
 
 def run_multi_query_with_metrics(

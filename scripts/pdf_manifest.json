@@ -1,0 +1,236 @@
+{
+  "An Intoduction to Statistical Learning.pdf": {
+    "source_id": "local-islr",
+    "title": "An Introduction to Statistical Learning",
+    "authors": "Gareth James, Daniela Witten, Trevor Hastie, Robert Tibshirani",
+    "attribution": "An Introduction to Statistical Learning with Applications in Python/R by James, Witten, Hastie and Tibshirani"
+  },
+  "Approaching  (Almost) Any Machine Learning Problem, Abhishek Thakur.pdf": {
+    "source_id": "local-thakur-approaching-ml",
+    "title": "Approaching (Almost) Any Machine Learning Problem",
+    "authors": "Abhishek Thakur",
+    "attribution": "Approaching (Almost) Any Machine Learning Problem by Abhishek Thakur"
+  },
+  "Artificial Intelligence - A Modern Approach, 3ed, Russell, Norvig.pdf": {
+    "source_id": "local-russell-norvig-aima",
+    "title": "Artificial Intelligence: A Modern Approach",
+    "authors": "Stuart Russell and Peter Norvig",
+    "attribution": "Artificial Intelligence: A Modern Approach (3rd edition) by Russell and Norvig"
+  },
+  "Deep Learning for coders with fastai and PyTorch, Jeremy Howard.pdf": {
+    "source_id": "local-howard-sutton-deep-learning-coders",
+    "title": "Deep Learning for Coders with fastai and PyTorch",
+    "authors": "Jeremy Howard and Sylvain Gugger",
+    "attribution": "Deep Learning for Coders with fastai and PyTorch by Jeremy Howard and Sylvain Gugger"
+  },
+  "Deep Learning with Python, 2ed, Francois Chollet.pdf": {
+    "source_id": "local-chollet-dl-python",
+    "title": "Deep Learning with Python",
+    "authors": "François Chollet",
+    "attribution": "Deep Learning with Python (2nd edition) by François Chollet"
+  },
+  "Deep learning, Ian Goodfellow, Y. Bengio, A. Courville.pdf": {
+    "source_id": "local-goodfellow-deep-learning",
+    "title": "Deep Learning",
+    "authors": "Ian Goodfellow, Yoshua Bengio and Aaron Courville",
+    "attribution": "Deep Learning by Ian Goodfellow, Yoshua Bengio and Aaron Courville (MIT Press)"
+  },
+  "DeepLearning-Building Machine Learning Systems with Python-Packt Publishing (2013).pdf": {
+    "source_id": "local-richert-roth-building-ml-systems",
+    "title": "Building Machine Learning Systems with Python",
+    "authors": "Willi Richert and Luis Pedro Coelho",
+    "attribution": "Building Machine Learning Systems with Python by Richert and Coelho (Packt Publishing, 2013)"
+  },
+  "Designing Machine learning Systems, Chip Huyen.pdf": {
+    "source_id": "local-huyen-dl-systems",
+    "title": "Designing Machine Learning Systems",
+    "authors": "Chip Huyen",
+    "attribution": "Designing Machine Learning Systems by Chip Huyen"
+  },
+  "Dive into Deep Learning - Aston Zhang, Zachary C. Lipton, Mu Li, and Alexander J. Smola.pdf": {
+    "source_id": "local-d2l",
+    "title": "Dive into Deep Learning",
+    "authors": "Aston Zhang, Zachary C. Lipton, Mu Li and Alexander J. Smola",
+    "attribution": "Dive into Deep Learning by Zhang, Lipton, Li and Smola"
+  },
+  "Foundations of Large language Models, Tong Xiao and Jingbo Zhu.pdf": {
+    "source_id": "local-xiao-zhu-llm-foundations",
+    "title": "Foundations of Large Language Models",
+    "authors": "Tong Xiao and Jingbo Zhu",
+    "attribution": "Foundations of Large Language Models by Tong Xiao and Jingbo Zhu"
+  },
+  "Hands On Machine Learning with Scikit-Learn Keras and Tensorflow, 2ed, Aurélien-Géron.pdf": {
+    "source_id": "local-geron-hands-on-ml",
+    "title": "Hands-On Machine Learning with Scikit-Learn, Keras, and TensorFlow",
+    "authors": "Aurélien Géron",
+    "attribution": "Hands-On Machine Learning with Scikit-Learn, Keras, and TensorFlow (2nd edition) by Aurélien Géron"
+  },
+  "Hands on Machine Learning, 2ed, Aurelien-Geron.pdf": {
+    "source_id": "local-geron-hands-on-ml-2e",
+    "title": "Hands-On Machine Learning (2nd edition)",
+    "authors": "Aurélien Géron",
+    "attribution": "Hands-On Machine Learning (2nd edition) by Aurélien Géron"
+  },
+  "Hands-On Large Language Models Language Understanding and Generation (Jay Alammar, Maarten Grootendorst) (Z-Library).pdf": {
+    "source_id": "local-alammar-grootendorst-hands-on-llms",
+    "title": "Hands-On Large Language Models: Language Understanding and Generation",
+    "authors": "Jay Alammar and Maarten Grootendorst",
+    "attribution": "Hands-On Large Language Models by Jay Alammar and Maarten Grootendorst"
+  },
+  "Introduction to Machine Learning with Python , Andreas C. Muller, Sarah Guido.pdf": {
+    "source_id": "local-muller-guido-intro-ml-python",
+    "title": "Introduction to Machine Learning with Python",
+    "authors": "Andreas C. Müller and Sarah Guido",
+    "attribution": "Introduction to Machine Learning with Python by Müller and Guido"
+  },
+  "Learning scikit-learn Machine Learning in Python.pdf": {
+    "source_id": "local-raschka-learning-scikit-learn",
+    "title": "Learning scikit-learn: Machine Learning in Python",
+    "authors": "Sebastian Raschka",
+    "attribution": "Learning scikit-learn: Machine Learning in Python by Sebastian Raschka"
+  },
+  "MLOPs - Operationalizing machine learning models, Noah Gift and Alfredo Deza.pdf": {
+    "source_id": "local-gift-deza-mlops",
+    "title": "MLOps: Operationalizing Machine Learning Models",
+    "authors": "Noah Gift and Alfredo Deza",
+    "attribution": "MLOps: Operationalizing Machine Learning Models by Noah Gift and Alfredo Deza"
+  },
+  "Machine Learning - An Algorithmic Perspective 2nd edition 2014.pdf": {
+    "source_id": "local-marshall-algorithmic-ml",
+    "title": "Machine Learning: An Algorithmic Perspective",
+    "authors": "Stephen Marsland",
+    "attribution": "Machine Learning: An Algorithmic Perspective (2nd edition) by Stephen Marsland"
+  },
+  "Machine Learning - Tom Mitchell.pdf": {
+    "source_id": "local-mitchell-ml",
+    "title": "Machine Learning",
+    "authors": "Tom M. Mitchell",
+    "attribution": "Machine Learning by Tom M. Mitchell"
+  },
+  "Machine Learning Engineering in Action-Manning Publications.pdf": {
+    "source_id": "local-hutchison-ml-engineering-action",
+    "title": "Machine Learning Engineering in Action",
+    "authors": "Ben Wilson",
+    "attribution": "Machine Learning Engineering in Action by Ben Wilson (Manning Publications)"
+  },
+  "Machine Learning Engineering with Python - Second Edition by Andrew McMahon.pdf": {
+    "source_id": "local-mcmahon-ml-engineering-python",
+    "title": "Machine Learning Engineering with Python",
+    "authors": "Andrew McMahon",
+    "attribution": "Machine Learning Engineering with Python (Second Edition) by Andrew McMahon"
+  },
+  "Machine Learning Enginering, Andriy Burkov.pdf": {
+    "source_id": "local-burkov-ml-engineering",
+    "title": "Machine Learning Engineering",
+    "authors": "Andriy Burkov",
+    "attribution": "Machine Learning Engineering by Andriy Burkov"
+  },
+  "Machine Learning For Absolute Beginners, Oliver Theobald.pdf": {
+    "source_id": "local-theobald-ml-beginners",
+    "title": "Machine Learning for Absolute Beginners",
+    "authors": "Oliver Theobald",
+    "attribution": "Machine Learning for Absolute Beginners by Oliver Theobald"
+  },
+  "Machine Learning for Humans.pdf": {
+    "source_id": "local-ml-for-humans",
+    "title": "Machine Learning for Humans",
+    "authors": "The MLOps / Machine Learning for Humans community",
+    "attribution": "Machine Learning for Humans (author attribution not verified)"
+  },
+  "Machine Learning with PyTorch and Scikit-Learn, Sebastian Rashcka.pdf": {
+    "source_id": "local-raschka-ml-pytorch-scikit-learn",
+    "title": "Machine Learning with PyTorch and Scikit-Learn",
+    "authors": "Sebastian Raschka, Yuxin Liu and Hadar Hamama",
+    "attribution": "Machine Learning with PyTorch and Scikit-Learn by Raschka, Liu and Hamama"
+  },
+  "Natural Language Processing With Transformers - Lewis Tunstall.pdf": {
+    "source_id": "local-tunstall-nlp-transformers",
+    "title": "Natural Language Processing with Transformers",
+    "authors": "Lewis Tunstall, Leandro von Werra and Thomas Wolf",
+    "attribution": "Natural Language Processing with Transformers by Tunstall, von Werra and Wolf"
+  },
+  "Natural Language Processing in Python, Steven Bird.pdf": {
+    "source_id": "local-bird-nlp-python",
+    "title": "Natural Language Processing in Python",
+    "authors": "Steven Bird, Ewan Klein and Edward Loper",
+    "attribution": "Natural Language Processing in Python by Bird, Klein and Loper"
+  },
+  "Neural Networks and Deep Learning, Michael Nielsen.pdf": {
+    "source_id": "local-nielsen-nn-dl",
+    "title": "Neural Networks and Deep Learning",
+    "authors": "Michael Nielsen",
+    "attribution": "Neural Networks and Deep Learning by Michael Nielsen"
+  },
+  "Pattern Recognition and Machine Learning - Christopher M. Bishop.pdf": {
+    "source_id": "local-bishop-prml",
+    "title": "Pattern Recognition and Machine Learning",
+    "authors": "Christopher M. Bishop",
+    "attribution": "Pattern Recognition and Machine Learning by Christopher M. Bishop"
+  },
+  "Practical Statistics for Data Scientists - Peter and Andrew Bruce, Peter Gedeck.pdf": {
+    "source_id": "local-bruce-bruce-gedeck-stats",
+    "title": "Practical Statistics for Data Scientists",
+    "authors": "Peter Bruce, Andrew Bruce and Peter Gedeck",
+    "attribution": "Practical Statistics for Data Scientists by Bruce, Bruce and Gedeck"
+  },
+  "Probabilistic Machine Learning - Advanced Topics, Kevin P. Murphy.pdf": {
+    "source_id": "local-murphy-pml-advanced",
+    "title": "Probabilistic Machine Learning: Advanced Topics",
+    "authors": "Kevin P. Murphy",
+    "attribution": "Probabilistic Machine Learning: Advanced Topics by Kevin P. Murphy"
+  },
+  "Probabilistic Machine Learning - An Introduction, Kevin P. Murphy.pdf": {
+    "source_id": "local-murphy-pml-intro",
+    "title": "Probabilistic Machine Learning: An Introduction",
+    "authors": "Kevin P. Murphy",
+    "attribution": "Probabilistic Machine Learning: An Introduction by Kevin P. Murphy"
+  },
+  "Python Machine Learning - ML and  DL with Python, scikit-learn, and TensorFlow 2, 3ed.pdf": {
+    "source_id": "local-sebastian-raschka-python-ml",
+    "title": "Python Machine Learning",
+    "authors": "Sebastian Raschka and Vahid Mirjalili",
+    "attribution": "Python Machine Learning (3rd edition) by Sebastian Raschka and Vahid Mirjalili"
+  },
+  "Speech and Language Processing - Daniel Jurafsky, James H. Martin.pdf": {
+    "source_id": "local-jurafsky-martin-slpr",
+    "title": "Speech and Language Processing",
+    "authors": "Daniel Jurafsky and James H. Martin",
+    "attribution": "Speech and Language Processing by Daniel Jurafsky and James H. Martin"
+  },
+  "The Elements Of Statistical Learning, 2ed.pdf": {
+    "source_id": "local-esl",
+    "title": "The Elements of Statistical Learning",
+    "authors": "Trevor Hastie, Robert Tibshirani and Jerome Friedman",
+    "attribution": "The Elements of Statistical Learning (2nd edition) by Hastie, Tibshirani and Friedman"
+  },
+  "The Hundred Page ML Book, Andriy Burkov.pdf": {
+    "source_id": "local-burkov-hundred-page-ml",
+    "title": "The Hundred-Page Machine Learning Book",
+    "authors": "Andriy Burkov",
+    "attribution": "The Hundred-Page Machine Learning Book by Andriy Burkov"
+  },
+  "UnderstandingDeepLearning_05_29_25_C.pdf": {
+    "source_id": "local-understanding-deep-learning",
+    "title": "Understanding Deep Learning",
+    "authors": "Simon J. D. Prince",
+    "attribution": "Understanding Deep Learning by Simon J. D. Prince"
+  },
+  "_OceanofPDF.com_Transformers_for_Natural_Language_Processing_and_Computer_Vision_-_Third_Edition_-_Denis_Rothman.pdf": {
+    "source_id": "local-rothman-transformers-nlp-cv",
+    "title": "Transformers for Natural Language Processing and Computer Vision",
+    "authors": "Denis Rothman",
+    "attribution": "Transformers for Natural Language Processing and Computer Vision (Third Edition) by Denis Rothman"
+  },
+  "dokumen.pub_natural-language-processing-with-transformers-revised-edition-1098136799-9781098136796-9781098103248.pdf": {
+    "source_id": "local-tunstall-nlp-transformers-revised",
+    "title": "Natural Language Processing with Transformers (Revised Edition)",
+    "authors": "Lewis Tunstall, Leandro von Werra and Thomas Wolf",
+    "attribution": "Natural Language Processing with Transformers (Revised Edition) by Tunstall, von Werra and Wolf"
+  },
+  "neuralnetworksanddeeplearning.pdf": {
+    "source_id": "local-nielsen-nn-dl-alt",
+    "title": "Neural Networks and Deep Learning",
+    "authors": "Michael Nielsen",
+    "attribution": "Neural Networks and Deep Learning by Michael Nielsen"
+  }
+}

@@ -71,12 +71,10 @@ def get_chat_model() -> Any:
 
 
 def get_rag_components(retriever: Any | None = None) -> tuple[Any, Any]:
-    """Return the chat model and a supplied or default retriever."""
-    if retriever is None:
-        module_name = f"{__package__}.common" if __package__ else "common"
-        common = importlib.import_module(module_name)
-        retriever = common.get_default_retriever()
-    return get_chat_model(), retriever
+    """Return the chat model and a retriever over shared and uploaded documents."""
+    module_name = f"{__package__}.common" if __package__ else "common"
+    common = importlib.import_module(module_name)
+    return get_chat_model(), common.get_retriever(retriever)
 
 
 def initialize_usage_database() -> None:
@@ -433,6 +431,7 @@ def run_hyde_rag_with_metrics(
     hypothetical_message = llm.invoke(prompt_hyde.invoke({"question": query}))
     hypothetical_doc = output_parser.parse(hypothetical_message.content)
     retrieved_docs = retriever.invoke(hypothetical_doc)
+    retrieved_documents = list(retrieved_docs)
     answer_message = llm.invoke(
         prompt.invoke(
             {
@@ -555,6 +554,7 @@ def run_hyde_rag_with_metrics(
         "query": query,
         "hypothetical_document": hypothetical_doc,
         "details": {},
+        "retrieved_documents": retrieved_documents,
         "response": response,
         "input_tokens": input_tokens,
         "output_tokens": output_tokens,

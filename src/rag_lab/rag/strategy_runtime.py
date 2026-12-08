@@ -49,6 +49,7 @@ def run_strategy_with_metrics(
         conversation["messages"], conversation["summary"]
     )
     result = execute(tracked_model, retriever, history_context)
+    result["retrieved_documents"] = result.get("retrieved_documents", [])
     response = str(result["response"])
     if not response.strip():
         raise ValueError("The selected strategy returned an empty response.")
@@ -150,4 +151,5 @@ def run_strategy_with_metrics(
         "conversation_summary": updated_summary,
         "hypothetical_document": result.get("hypothetical_document", ""),
         "details": result.get("details", {}),
+        "retrieved_documents": result.get("retrieved_documents", []),
     }

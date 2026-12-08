@@ -13,8 +13,14 @@ def get_llm() -> Any:
     return ChatOpenRouter(model="qwen/qwen3.7-flash")
 
 
+def get_retriever(uploaded_retriever: Any | None = None) -> Any:
+    from rag_lab.knowledge_base import get_retriever as build_knowledge_retriever
+
+    return build_knowledge_retriever(uploaded_retriever)
+
+
 def get_default_retriever() -> Any:
-    raise ValueError("Upload one or more PDF documents before asking a question.")
+    return get_retriever()
 
 
 class LazyRetriever:

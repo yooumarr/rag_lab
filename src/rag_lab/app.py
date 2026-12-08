@@ -5,7 +5,7 @@ import threading
 
 import streamlit as st
 
-from rag_lab import note_store
+from rag_lab import knowledge_base, note_store
 from rag_lab.rag.rag_decomposition import run_decomposition_with_metrics
 from rag_lab.rag.rag_hyde import (
     GLOBAL_REQUESTS_PER_DAY,
@@ -31,11 +31,54 @@ from rag_lab.rag.uploaded_documents import build_uploaded_pdf_retriever
 logger = logging.getLogger(__name__)
 
 st.set_page_config(page_title="RAG Lab", page_icon="🔎", layout="wide")
-st.title("RAG Lab")
+st.markdown(
+    "<h1 style='text-align: center; margin-bottom: 0.5rem;'>RAG Lab</h1>",
+    unsafe_allow_html=True,
+)
+
+
+def _inject_styles() -> None:
+    """Apply a consistent button color language across the app."""
+    st.markdown(
+        """<style>
+        /* Destructive actions: delete, revoke, end session */
+        [class*="st-key-delete_note"] button,
+        [class*="st-key-revoke_mcp_tokens"] button,
+        .st-key-end_guest_session button {
+            background-color: #c62828 !important;
+            border-color: #c62828 !important;
+            color: #ffffff !important;
+        }
+        [class*="st-key-delete_note"] button:hover,
+        [class*="st-key-revoke_mcp_tokens"] button:hover,
+        .st-key-end_guest_session button:hover {
+            background-color: #b71c1c !important;
+            border-color: #b71c1c !important;
+        }
+        /* Make the primary save action stand out (enabled only) */
+        [class*="st-key-save_answer_"] button:not([disabled]) {
+            background-color: #16a34a !important;
+            border-color: #16a34a !important;
+            color: #ffffff !important;
+            font-weight: 600 !important;
+        }
+        [class*="st-key-save_answer_"] button:not([disabled]):hover {
+            background-color: #15803d !important;
+            border-color: #15803d !important;
+        }
+        </style>""",
+        unsafe_allow_html=True,
+    )
+
+
+_inject_styles()
+
 if message := st.session_state.pop("note_save_message", None):
     st.success(message)
 if message := st.session_state.pop("note_save_warning", None):
     st.warning(message)
+if message := st.session_state.pop("shared_contribution_message", None):
+    st.success(message)
 
 
 @st.cache_resource
@@ -87,6 +130,97 @@ def _logout() -> None:
         st.session_state.pop(key, None)
 
 
+def _render_response_actions(result: dict, current_user: dict | None) -> None:
+    save_col, proof_col, strategy_col = st.columns([1.4, 1, 1], gap="small")
+    with save_col:
+        if current_user:
+            if st.button(
+                "Save response to My Notes",
+                key=f"save_answer_{result['id']}",
+                type="primary",
+                use_container_width=True,
+            ):
+                try:
+                    saved_note = note_store.save_note(
+                        current_user["id"], result["query"], result["response"]
+                    )
+                    try:
+                        from rag_lab import note_search
+
+                        with st.spinner("Indexing your note for MCP semantic search..."):
+                            note_search.index_note(
+                                current_user["id"], saved_note["id"]
+                            )
+                        st.session_state.note_save_message = (
+                            "Saved and indexed in My Notes."
+                        )
+                    except Exception as exc:
+                        st.session_state.note_save_warning = (
+                            f"Saved, but semantic indexing failed: {exc}"
+                        )
+                    st.rerun()
+                except ValueError as exc:
+                    st.error(str(exc))
+        else:
+            st.button(
+                "Sign in to save",
+                disabled=True,
+                use_container_width=True,
+                key=f"save_answer_guest_{result['id']}",
+            )
+
+    with proof_col:
+        with st.popover(
+            "Retrieved context",
+            type="primary",
+            use_container_width=True,
+            key=f"retrieved_context_{result['id']}",
+        ):
+            retrieved_documents = result.get("retrieved_documents", [])
+            if not retrieved_documents:
+                st.caption("No context was returned for this response.")
+            for index, document in enumerate(retrieved_documents, start=1):
+                metadata = document.metadata or {}
+                source_name = (
+                    metadata.get("source_name")
+                    or metadata.get("source")
+                    or "Unknown source"
+                )
+                source_type = metadata.get("source_type", "unknown")
+                page = metadata.get("page")
+                location = (
+                    f" · page {page}"
+                    if page not in (None, "unknown")
+                    else ""
+                )
+                st.markdown(
+                    f"**{index}. {source_name}** ({source_type}{location})"
+                )
+                source_url = metadata.get("source_url")
+                if source_url:
+                    st.caption(source_url)
+                excerpt = document.page_content.strip()
+                st.caption(excerpt[:700] + ("…" if len(excerpt) > 700 else ""))
+
+    with strategy_col:
+        with st.popover(
+            "Strategy details",
+            type="primary",
+            use_container_width=True,
+            key=f"strategy_details_{result['id']}",
+        ):
+            if result.get("hypothetical_document"):
+                st.markdown("**Hypothetical document**")
+                st.write(result["hypothetical_document"])
+            details = result.get("details", {})
+            if details:
+                for label, value in details.items():
+                    st.markdown(f"**{label.replace('_', ' ').title()}**")
+                    st.write(value)
+            if not result.get("hypothetical_document") and not details:
+                st.caption("No additional strategy details for this run.")
+
+
 delete_expired_guest_sessions()
 guest_session_id = st.session_state.get("guest_session_id")
 if guest_session_id and not touch_guest_session(guest_session_id):
@@ -120,7 +254,7 @@ if current_user is None and not guest_session_id:
             </style>""",
             unsafe_allow_html=True,
         )
-        _, login_col, _ = st.columns([1, 1.5, 1])
+        _, login_col, _ = st.columns([1.3, 1, 1.3])
         with login_col:
             st.subheader("Log in")
             with st.form("account_login"):
@@ -138,13 +272,21 @@ if current_user is None and not guest_session_id:
                     st.session_state.pop("access_mode", None)
                     st.rerun()
 
-            register_col, guest_col = st.columns(2)
+            register_col, guest_col = st.columns(2, gap="small")
             with register_col:
-                if st.button("Create account", key="show_register"):
+                if st.button(
+                    "Create account",
+                    key="show_register",
+                    use_container_width=True,
+                ):
                     st.session_state.access_mode = "register"
                     st.rerun()
             with guest_col:
-                if st.button("Guest mode", key="show_guest_info"):
+                if st.button(
+                    "Guest mode",
+                    key="show_guest_info",
+                    use_container_width=True,
+                ):
                     st.session_state.access_mode = "guest"
                     st.rerun()
 
@@ -221,7 +363,8 @@ st.sidebar.caption(
 )
 if current_user:
     st.sidebar.button("Log out", on_click=_logout, type="secondary")
-    with st.sidebar.expander("My private notes"):
+    notes_col, mcp_col = st.sidebar.columns(2, gap="small")
+    with notes_col.expander("My notes"):
         saved_notes = note_store.list_notes_for_user(current_user["id"], limit=50)
         if saved_notes:
             note_options = {
@@ -241,9 +384,9 @@ if current_user:
                 st.rerun()
         else:
             st.caption("Saved answers will appear here.")
-    with st.sidebar.expander("MCP access"):
+    with mcp_col.expander("MCP"):
         st.caption("Create a token for a local MCP client. Treat it like a password.")
-        if st.button("Create MCP token", key="create_mcp_token"):
+        if st.button("Create token", key="create_mcp_token", type="primary"):
             st.session_state.new_mcp_token = note_store.create_mcp_token(
                 current_user["id"]
             )
@@ -253,13 +396,14 @@ if current_user:
         active_tokens = note_store.list_mcp_tokens(current_user["id"])
         if active_tokens:
             st.caption(f"{len(active_tokens)} active token(s)")
-            if st.button("Revoke all MCP tokens", key="revoke_mcp_tokens"):
+            if st.button("Revoke all", key="revoke_mcp_tokens"):
                 note_store.revoke_mcp_tokens(current_user["id"])
                 st.session_state.pop("new_mcp_token", None)
                 st.rerun()
 else:
     st.sidebar.button(
         "End guest session and delete chats",
+        key="end_guest_session",
         on_click=_clear_guest_state,
         type="secondary",
     )
@@ -279,7 +423,7 @@ uploaded_files = st.sidebar.file_uploader(
     "Upload PDF documents",
     type=["pdf"],
     accept_multiple_files=True,
-    help="Upload PDFs to create the knowledge base for this session.",
+    help="Optional: add private PDFs to this session. The shared knowledge base is always searched.",
     key="pdf_uploads",
 )
 upload_fingerprint = hashlib.sha256(
@@ -303,7 +447,6 @@ if uploaded_files and upload_fingerprint != st.session_state.upload_fingerprint:
         st.session_state.uploaded_retriever = None
         st.session_state.upload_fingerprint = None
         st.sidebar.error(f"Could not index uploaded documents: {exc}")
-        st.stop()
 elif uploaded_files and st.session_state.uploaded_retriever:
     st.sidebar.success("Uploaded documents are indexed for this session.")
 elif not uploaded_files:
@@ -311,6 +454,55 @@ elif not uploaded_files:
         st.session_state.pop("last_strategy_result", None)
     st.session_state.uploaded_retriever = None
     st.session_state.upload_fingerprint = None
+
+try:
+    shared_chunk_count = knowledge_base.shared_document_count()
+except Exception:
+    logger.exception("Shared knowledge base could not be opened")
+    shared_chunk_count = 0
+    st.sidebar.error("The shared knowledge base is unavailable. Try again later.")
+
+if st.session_state.uploaded_retriever is not None:
+    st.sidebar.caption(
+        "Private PDFs are searched alongside the shared knowledge base."
+    )
+    upload_fingerprint = st.session_state.upload_fingerprint
+    if st.sidebar.button(
+        "Contribute uploaded PDFs to shared KB",
+        key="contribute_uploaded_pdfs",
+        type="primary",
+        help="Only contribute documents you have permission to share.",
+    ):
+        if current_user is None:
+            st.sidebar.info("Sign in to contribute documents to the shared KB.")
+        else:
+            st.session_state["pending_shared_contribution"] = upload_fingerprint
+
+pending_shared_contribution = st.session_state.get("pending_shared_contribution")
+if pending_shared_contribution:
+    st.sidebar.warning(
+        "This makes the uploaded PDF text retrievable by other users. "
+        "Only continue if you have permission to share it."
+    )
+    confirm_col, cancel_col = st.sidebar.columns(2)
+    if confirm_col.button("Share", key="confirm_shared_contribution", type="primary"):
+        try:
+            chunk_count = knowledge_base.add_user_upload_to_shared(
+                st.session_state.uploaded_retriever,
+                owner_id,
+                pending_shared_contribution,
+            )
+            st.session_state.pop("pending_shared_contribution", None)
+            st.session_state["shared_contribution_message"] = (
+                f"Shared {chunk_count} chunks with the knowledge base."
+            )
+            st.rerun()
+        except Exception:
+            logger.exception("Contributing an uploaded PDF to the shared KB failed")
+            st.sidebar.error("Could not contribute the uploaded PDFs.")
+    if cancel_col.button("Cancel", key="cancel_shared_contribution"):
+        st.session_state.pop("pending_shared_contribution", None)
+        st.rerun()
 
 if "conversation_id" not in st.session_state:
     st.session_state.conversation_id = None
@@ -350,9 +542,23 @@ elif selected_conversation_id != st.session_state.conversation_id:
 chat_col, details_col = st.columns([3, 1], gap="large")
 
 with chat_col:
-    if st.session_state.uploaded_retriever is None:
-        st.info("Upload one or more PDFs in the sidebar before starting a chat.")
+    if shared_chunk_count:
+        st.caption(
+            f"Shared knowledge base ready · {shared_chunk_count} chunks. "
+            "PDF uploads are optional and remain private unless you choose to share them."
+        )
+    else:
+        st.info(
+            "The shared knowledge base is empty. Ask questions after the administrator "
+            "ingests its curated sources, or upload a private PDF."
+        )
 
+    result = st.session_state.get("last_strategy_result")
+    has_latest_result = (
+        result is not None
+        and result["conversation_id"] == st.session_state.conversation_id
+        and st.session_state.get("last_result_strategy") == selected_strategy
+    )
     conversation = (
         get_conversation(st.session_state.conversation_id, owner_id=owner_id)
         if st.session_state.conversation_id
@@ -362,9 +568,25 @@ with chat_col:
         if conversation["summary"]:
             with st.expander("Conversation summary"):
                 st.write(conversation["summary"])
+        latest_assistant_id = next(
+            (
+                message["id"]
+                for message in reversed(conversation["messages"])
+                if message["role"] == "assistant"
+            ),
+            None,
+        )
         for message in conversation["messages"]:
             with st.chat_message(message["role"]):
                 st.write(message["content"])
+                if (
+                    result is not None
+                    and has_latest_result
+                    and message["role"] == "assistant"
+                    and message["id"] == latest_assistant_id
+                    and message["content"] == result["response"]
+                ):
+                    _render_response_actions(result, current_user)
 
     strategy_runners = {
         "HyDE": run_hyde_rag_with_metrics,
@@ -375,8 +597,9 @@ with chat_col:
     }
 
     if query := st.chat_input(
-        "Ask a question about the indexed content...",
-        disabled=st.session_state.uploaded_retriever is None,
+        "Ask a question about the shared knowledge base or your PDFs...",
+        disabled=shared_chunk_count == 0
+        and st.session_state.uploaded_retriever is None,
     ):
         with st.chat_message("user"):
             st.write(query)
@@ -403,12 +626,13 @@ with chat_col:
                         st.write(result["response"])
                         st.session_state.last_strategy_result = result
                         st.session_state.last_result_strategy = selected_strategy
+                        _render_response_actions(result, current_user)
                         if result["summary_updated"]:
                             st.info("Conversation history summarized after five exchanges.")
                     except Exception as exc:
                         st.error(f"{selected_strategy} failed: {exc}")
 
-result = st.session_state.get("last_strategy_result")
+    result = st.session_state.get("last_strategy_result")
 with details_col:
     st.subheader("Run details")
     if (
@@ -416,58 +640,17 @@ with details_col:
         and result["conversation_id"] == st.session_state.conversation_id
         and st.session_state.get("last_result_strategy") == selected_strategy
     ):
-        st.metric("Input tokens", f"{result['input_tokens']:,}")
-        st.metric("Output tokens", f"{result['output_tokens']:,}")
-        st.metric("Total tokens", f"{result['total_tokens']:,}")
+        st.divider()
+        metric_col_a, metric_col_b = st.columns(2)
+        metric_col_a.metric("Input tokens", f"{result['input_tokens']:,}")
+        metric_col_b.metric("Output tokens", f"{result['output_tokens']:,}")
+        metric_col_a.metric("Total tokens", f"{result['total_tokens']:,}")
         cost = result["cost_usd"]
-        st.metric(
+        metric_col_b.metric(
             "Cost (USD)",
             f"${cost:.8f}" if cost is not None else "Unavailable",
         )
         st.caption(f"Model: {result['model']} · Run #{result['id']}")
-        details = result.get("details", {})
-        if result.get("hypothetical_document") or details:
-            with st.expander("Strategy details"):
-                if result.get("hypothetical_document"):
-                    st.markdown("**Hypothetical document**")
-                    st.write(result["hypothetical_document"])
-                for label, value in details.items():
-                    st.markdown(f"**{label.replace('_', ' ').title()}**")
-                    st.write(value)
-
-        if current_user:
-            if st.button(
-                "Save this response to My Notes", key=f"save_answer_{result['id']}"
-            ):
-                try:
-                    saved_note = note_store.save_note(
-                        current_user["id"],
-                        result["query"],
-                        result["response"],
-                    )
-                    try:
-                        from rag_lab import note_search
-
-                        with st.spinner("Indexing your note for MCP semantic search..."):
-                            note_search.index_note(
-                                current_user["id"], saved_note["id"]
-                            )
-                        st.session_state.note_save_message = (
-                            "Saved and indexed in My Notes."
-                        )
-                    except Exception as exc:
-                        st.session_state.note_save_warning = (
-                            f"Saved, but semantic indexing failed: {exc}"
-                        )
-                    st.rerun()
-                except ValueError as exc:
-                    st.error(str(exc))
-        else:
-            st.button(
-                "Sign in to save this response",
-                disabled=True,
-                key=f"save_answer_guest_{result['id']}",
-            )
     else:
         st.caption("Token usage and response details will appear after a RAG run.")
 

@@ -7,6 +7,9 @@
 __pycache__/
 *.py[cod]
 
+# Local knowledge-base source documents
+ML DL SL/
+
 # Local databases and experiment artifacts
 notes.db
 notes.db-shm

@@ -38,7 +38,11 @@ def execute_step_back(llm: TokenTrackingLLM, retriever: Any, history: str, quest
     normal_docs = retriever.invoke(question)
     broader_docs = retriever.invoke(broader_question)
     answer = PARSER.parse(llm.invoke(ANSWER_PROMPT.invoke({"history": history, "normal_context": normal_docs, "step_back_context": broader_docs, "question": question})).content)
-    return {"response": answer, "details": {"broader_question": broader_question}}
+    return {
+        "response": answer,
+        "details": {"broader_question": broader_question},
+        "retrieved_documents": [*normal_docs, *broader_docs],
+    }
 
 
 def run_step_back_with_metrics(

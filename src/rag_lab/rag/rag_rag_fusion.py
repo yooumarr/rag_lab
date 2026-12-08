@@ -41,9 +41,14 @@ def reciprocal_rank_fusion(results: list[list[Any]], k: int = 60) -> list[Any]:
 def execute_rag_fusion(llm: TokenTrackingLLM, retriever: Any, history: str, question: str) -> dict[str, Any]:
     generated = PARSER.parse(llm.invoke(QUERY_PROMPT.invoke({"question": question})).content)
     queries = _parse_queries(generated, question)
-    fused_docs = reciprocal_rank_fusion([retriever.invoke(query) for query in queries])
+    retrieved_documents = [retriever.invoke(query) for query in queries]
+    fused_docs = reciprocal_rank_fusion(retrieved_documents)
     response = PARSER.parse(llm.invoke(ANSWER_PROMPT.invoke({"history": history, "context": fused_docs, "question": question})).content)
-    return {"response": response, "details": {"generated_queries": queries}}
+    return {
+        "response": response,
+        "details": {"generated_queries": queries},
+        "retrieved_documents": [doc for group in retrieved_documents for doc in group],
+    }
 
 
 def run_rag_fusion_with_metrics(
