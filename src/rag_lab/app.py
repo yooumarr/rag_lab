@@ -32,7 +32,7 @@ logger = logging.getLogger(__name__)
 
 st.set_page_config(page_title="RAG Lab", page_icon="🔎", layout="wide")
 st.markdown(
-    "<h1 style='text-align: center; margin-bottom: 0.5rem;'>RAG Lab</h1>",
+    "<h1 style='text-align: center; margin-top: 0; margin-bottom: 0.5rem;'>RAG Lab</h1>",
     unsafe_allow_html=True,
 )
 
@@ -257,10 +257,18 @@ if current_user is None and not guest_session_id:
         _, login_col, _ = st.columns([1.3, 1, 1.3])
         with login_col:
             st.subheader("Log in")
+            st.caption(
+                "Explore RAG strategies over ML and AI resources or your own PDFs. "
+                "Inspect the retrieved context and save useful answers as private notes."
+            )
             with st.form("account_login"):
                 username_input = st.text_input("Username")
                 password_input = st.text_input("Password", type="password")
-                login_submitted = st.form_submit_button("Log in", type="primary")
+                left_spacer, submit_col, right_spacer = st.columns([1, 1, 1])
+                with submit_col:
+                    login_submitted = st.form_submit_button(
+                        "Log in", type="primary", use_container_width=True
+                    )
             if login_submitted:
                 authenticated_user = note_store.authenticate_user(
                     username_input, password_input
@@ -291,56 +299,64 @@ if current_user is None and not guest_session_id:
                     st.rerun()
 
     elif access_mode == "register":
-        st.subheader("Create account")
-        st.caption("Use at least 10 characters for your password.")
-        with st.form("account_register"):
-            username_input = st.text_input("Username")
-            password_input = st.text_input("Password", type="password")
-            password_confirmation = st.text_input(
-                "Confirm password", type="password"
-            )
-            register_submitted = st.form_submit_button(
-                "Create account", type="primary"
-            )
-        if register_submitted:
-            try:
-                if password_input != password_confirmation:
-                    raise ValueError("The passwords do not match.")
-                authenticated_user = note_store.register_user(
-                    username_input, password_input
+        _, register_col, _ = st.columns([1.3, 1, 1.3])
+        with register_col:
+            st.subheader("Create account")
+            st.caption("Use at least 10 characters for your password.")
+            with st.form("account_register"):
+                username_input = st.text_input("Username")
+                password_input = st.text_input("Password", type="password")
+                password_confirmation = st.text_input(
+                    "Confirm password", type="password"
                 )
-                st.session_state.authenticated_user_id = authenticated_user["id"]
-                st.session_state.pop("access_mode", None)
+                left_spacer, submit_col, right_spacer = st.columns([1, 1, 1])
+                with submit_col:
+                    register_submitted = st.form_submit_button(
+                        "Create account", type="primary", use_container_width=True
+                    )
+            if register_submitted:
+                try:
+                    if password_input != password_confirmation:
+                        raise ValueError("The passwords do not match.")
+                    authenticated_user = note_store.register_user(
+                        username_input, password_input
+                    )
+                    st.session_state.authenticated_user_id = authenticated_user["id"]
+                    st.session_state.pop("access_mode", None)
+                    st.rerun()
+                except ValueError as exc:
+                    st.error(str(exc))
+            if st.button("Back to log in", key="register_back"):
+                st.session_state.access_mode = "login"
                 st.rerun()
-            except ValueError as exc:
-                st.error(str(exc))
-        if st.button("Back to log in", key="register_back"):
-            st.session_state.access_mode = "login"
-            st.rerun()
 
     elif access_mode == "guest":
-        st.subheader("Continue as a guest")
-        st.info(
-            "Guest mode needs no account. Your conversations and displayed usage "
-            f"history are deleted when you end the session or after "
-            f"{GUEST_SESSION_TTL_MINUTES} minutes of inactivity. Closing this "
-            "page starts the inactivity period."
-        )
-        st.caption(
-            "Anonymous rate-limit counters contain no prompt text and may be "
-            "retained for up to 48 hours."
-        )
-        st.warning(
-            "Requests use the project owner's AI API key and are subject to "
-            "per-guest and app-wide limits. Do not upload sensitive documents."
-        )
-        if st.button("Continue as guest", type="primary"):
-            st.session_state.guest_session_id = create_guest_session()
-            st.session_state.pop("access_mode", None)
-            st.rerun()
-        if st.button("Back to log in", key="guest_back"):
-            st.session_state.access_mode = "login"
-            st.rerun()
+        _, guest_col, _ = st.columns([1.3, 1, 1.3])
+        with guest_col:
+            st.subheader("Continue as a guest")
+            st.info(
+                "Guest mode needs no account. Your conversations and displayed usage "
+                f"history are deleted when you end the session or after "
+                f"{GUEST_SESSION_TTL_MINUTES} minutes of inactivity. Closing this "
+                "page starts the inactivity period."
+            )
+            st.caption(
+                "Anonymous rate-limit counters contain no prompt text and may be "
+                "retained for up to 48 hours."
+            )
+            st.warning(
+                "Requests use the project owner's AI API key and are subject to "
+                "per-guest and app-wide limits. Do not upload sensitive documents."
+            )
+            if st.button(
+                "Continue as guest", type="primary", use_container_width=True
+            ):
+                st.session_state.guest_session_id = create_guest_session()
+                st.session_state.pop("access_mode", None)
+                st.rerun()
+            if st.button("Back to log in", key="guest_back"):
+                st.session_state.access_mode = "login"
+                st.rerun()
 
     else:
         st.session_state.pop("access_mode", None)

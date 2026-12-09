@@ -1,3 +1,6 @@
 [theme]
 primaryColor = "#2563eb"
-base = "light"
+paddingTop = "1rem"
+
+[client]
+toolbarMode = "viewer"
