@@ -52,7 +52,11 @@ def run_strategy_with_metrics(
     result["retrieved_documents"] = result.get("retrieved_documents", [])
     response = str(result["response"])
     if not response.strip():
-        raise ValueError("The selected strategy returned an empty response.")
+        raise ValueError(
+            "The selected strategy returned an empty response; the model may "
+            "have hit the output token limit. Try again or raise "
+            "RAG_LAB_MAX_OUTPUT_TOKENS."
+        )
 
     pending_messages = conversation["messages"] + [
         {"role": "user", "content": query},

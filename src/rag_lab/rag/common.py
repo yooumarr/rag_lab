@@ -21,7 +21,13 @@ MAX_OUTPUT_TOKENS = _env_int("RAG_LAB_MAX_OUTPUT_TOKENS", 800)
 
 @lru_cache(maxsize=1)
 def get_llm() -> Any:
-    return ChatOpenRouter(model="qwen/qwen3.7-flash", max_tokens=MAX_OUTPUT_TOKENS)
+    # effort "none" keeps output tokens = visible content; hidden reasoning
+    # could otherwise consume the whole max_tokens cap and return empty text.
+    return ChatOpenRouter(
+        model="qwen/qwen3.7-flash",
+        max_tokens=MAX_OUTPUT_TOKENS,
+        reasoning={"effort": "none"},
+    )
 
 
 def get_retriever(uploaded_retriever: Any | None = None) -> Any:

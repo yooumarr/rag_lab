@@ -429,8 +429,14 @@ def run_hyde_rag_with_metrics(
     history = conversation["messages"]
     history_context = _history_as_text(history, conversation["summary"])
     hypothetical_message = llm.invoke(prompt_hyde.invoke({"question": query}))
-    hypothetical_doc = output_parser.parse(hypothetical_message.content)
-    retrieved_docs = retriever.invoke(hypothetical_doc)
+    hypothetical_doc = output_parser.parse(hypothetical_message.content or "")
+    if not hypothetical_doc.strip():
+        # A capped or refused generation can return empty content; fall back
+        # to retrieving with the original question instead of an empty query.
+        hypothetical_doc = ""
+        retrieved_docs = retriever.invoke(query)
+    else:
+        retrieved_docs = retriever.invoke(hypothetical_doc)
     retrieved_documents = list(retrieved_docs)
     answer_message = llm.invoke(
         prompt.invoke(
@@ -441,7 +447,12 @@ def run_hyde_rag_with_metrics(
             }
         )
     )
-    response = output_parser.parse(answer_message.content)
+    response = output_parser.parse(answer_message.content or "")
+    if not response.strip():
+        raise ValueError(
+            "The model returned an empty response; it may have hit the output "
+            "token limit. Try again or raise RAG_LAB_MAX_OUTPUT_TOKENS."
+        )
 
     messages = [hypothetical_message, answer_message]
     input_tokens = sum(_message_usage(message)[0] for message in messages)
