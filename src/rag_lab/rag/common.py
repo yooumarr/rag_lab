@@ -1,4 +1,5 @@
 
+import os
 from functools import lru_cache
 from typing import Any
 
@@ -8,9 +9,19 @@ from langchain_openrouter import ChatOpenRouter
 load_dotenv()
 
 
+def _env_int(name: str, default: int) -> int:
+    try:
+        return int(os.getenv(name, str(default)))
+    except ValueError:
+        return default
+
+
+MAX_OUTPUT_TOKENS = _env_int("RAG_LAB_MAX_OUTPUT_TOKENS", 800)
+
+
 @lru_cache(maxsize=1)
 def get_llm() -> Any:
-    return ChatOpenRouter(model="qwen/qwen3.7-flash")
+    return ChatOpenRouter(model="qwen/qwen3.7-flash", max_tokens=MAX_OUTPUT_TOKENS)
 
 
 def get_retriever(uploaded_retriever: Any | None = None) -> Any:

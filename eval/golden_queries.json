@@ -1,0 +1,127 @@
+{
+  "description": "Golden queries for RAG Lab retrieval evaluation. expected_sources are lowercase substrings matched against each retrieved document's source_id and source_name. Recall is computed over the retrieved set and its top-4 slice. Expected sources are patterns that the golden set author judged relevant; keep this file in sync with what is actually indexed.",
+  "queries": [
+    {
+      "id": "svm",
+      "question": "What is a support vector machine and when is it used?",
+      "expected_sources": [
+        "scikit-learn",
+        "burkov",
+        "geron",
+        "statistical learning",
+        "mitchell"
+      ]
+    },
+    {
+      "id": "rag-how-it-works",
+      "question": "How does retrieval-augmented generation work?",
+      "expected_sources": [
+        "hands-on large language models",
+        "llm-course",
+        "natural language processing with transformers",
+        "foundations of large language models",
+        "huggingface"
+      ]
+    },
+    {
+      "id": "self-attention",
+      "question": "How does self-attention work in a Transformer?",
+      "expected_sources": [
+        "hands-on large language models",
+        "natural language processing with transformers",
+        "llm-course",
+        "foundations of large language models",
+        "illustrated transformer",
+        "huggingface"
+      ]
+    },
+    {
+      "id": "overfitting",
+      "question": "What is overfitting and how can I prevent it?",
+      "expected_sources": [
+        "burkov",
+        "geron",
+        "mitchell",
+        "raschka",
+        "statistical learning",
+        "approaching"
+      ]
+    },
+    {
+      "id": "gradient-descent",
+      "question": "What is gradient descent and what variants of it exist?",
+      "expected_sources": [
+        "geron",
+        "burkov",
+        "chollet",
+        "raschka",
+        "dive into deep learning",
+        "understanding deep learning",
+        "goodfellow",
+        "hands-on machine learning"
+      ]
+    },
+    {
+      "id": "ml-deployment",
+      "question": "How do I deploy a machine learning model into production?",
+      "expected_sources": [
+        "machine learning engineering",
+        "designing machine learning systems",
+        "mlops",
+        "machine learning engineering with python",
+        "machine learning engineering in action",
+        "made with ml",
+        "full stack"
+      ]
+    },
+    {
+      "id": "cnn",
+      "question": "What is a convolutional neural network and what is it used for?",
+      "expected_sources": [
+        "chollet",
+        "dive into deep learning",
+        "goodfellow",
+        "geron",
+        "understanding deep learning",
+        "pytorch",
+        "deep learning for coders",
+        "raschka"
+      ]
+    },
+    {
+      "id": "bpe-tokenization",
+      "question": "How does byte pair encoding tokenization work?",
+      "expected_sources": [
+        "hands-on large language models",
+        "karpathy",
+        "llm-course",
+        "natural language processing"
+      ]
+    },
+    {
+      "id": "cross-validation",
+      "question": "What is cross-validation and why is it used?",
+      "expected_sources": [
+        "scikit-learn",
+        "burkov",
+        "geron",
+        "statistical learning",
+        "introduction to machine learning with python"
+      ]
+    },
+    {
+      "id": "curse-of-dimensionality",
+      "question": "What is the curse of dimensionality?",
+      "expected_sources": [
+        "burkov",
+        "geron",
+        "mitchell",
+        "elements of statistical learning",
+        "goodfellow",
+        "understanding deep learning",
+        "dive into deep learning",
+        "statistical learning"
+      ]
+    }
+  ]
+}

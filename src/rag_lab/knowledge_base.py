@@ -418,7 +418,10 @@ class KnowledgeRetriever:
         self.uploaded_retriever = uploaded_retriever
 
     def invoke(self, query: str) -> list[Document]:
-        return [document for document, _score in self.invoke_with_scores(query)]
+        results = self.invoke_with_scores(query)
+        for document, score in results:
+            document.metadata["relevance_score"] = round(float(score), 4)
+        return [document for document, _score in results]
 
     def invoke_with_scores(
         self, query: str

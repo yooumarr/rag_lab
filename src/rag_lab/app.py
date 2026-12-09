@@ -1,4 +1,5 @@
 import hashlib
+import json
 import logging
 import sqlite3
 import threading
@@ -131,7 +132,9 @@ def _logout() -> None:
 
 
 def _render_response_actions(result: dict, current_user: dict | None) -> None:
-    save_col, proof_col, strategy_col = st.columns([1.4, 1, 1], gap="small")
+    save_col, proof_col, strategy_col, check_col = st.columns(
+        [1.3, 1, 1, 1], gap="small"
+    )
     with save_col:
         if current_user:
             if st.button(
@@ -196,6 +199,9 @@ def _render_response_actions(result: dict, current_user: dict | None) -> None:
                 st.markdown(
                     f"**{index}. {source_name}** ({source_type}{location})"
                 )
+                relevance_score = metadata.get("relevance_score")
+                if relevance_score is not None:
+                    st.caption(f"Relevance score: {relevance_score} (higher ranked first)")
                 source_url = metadata.get("source_url")
                 if source_url:
                     st.caption(source_url)
@@ -219,6 +225,124 @@ def _render_response_actions(result: dict, current_user: dict | None) -> None:
                     st.write(value)
             if not result.get("hypothetical_document") and not details:
                 st.caption("No additional strategy details for this run.")
+
+    with check_col:
+        retrieved_documents = result.get("retrieved_documents", [])
+        verdict_key = f"faithfulness_verdict_{result['id']}"
+        if retrieved_documents:
+            with st.popover(
+                "Check faithfulness",
+                type="primary",
+                use_container_width=True,
+                key=f"faithfulness_check_{result['id']}",
+            ):
+                st.caption(
+                    "Automated self-check of the answer against the retrieved "
+                    "context; not a guarantee. Runs one extra LLM call."
+                )
+                if st.button(
+                    "Run check",
+                    key=f"faithfulness_run_{result['id']}",
+                    type="primary",
+                    use_container_width=True,
+                ):
+                    try:
+                        from rag_lab.rag.common import get_llm
+
+                        with st.spinner("Checking faithfulness against retrieved context..."):
+                            llm = get_llm()
+                            context = _format_context_for_check(retrieved_documents)
+                            prompt = (
+                                "You are a strict evaluator. Check every substantive "
+                                "factual claim in the ANSWER against the CONTEXT. The "
+                                "answer is supported only if every substantive claim "
+                                "appears in or is directly entailed by the CONTEXT.\n\n"
+                                f"CONTEXT:\n{context}\n\nANSWER:\n{result['response']}\n\n"
+                                'Return ONLY this JSON: {"supported": true or false, '
+                                '"unsupported_claims": ["..."], "reason": "one sentence"}'
+                            )
+                            judge_message = llm.invoke(prompt)
+                            verdict = _parse_judge_json(str(judge_message.content))
+                            if verdict is None:
+                                st.session_state[verdict_key] = {
+                                    "error": "The judge returned output that could not be parsed."
+                                }
+                            else:
+                                st.session_state[verdict_key] = verdict
+                    except Exception as exc:
+                        st.session_state[verdict_key] = {
+                            "error": f"Faithfulness check failed: {exc}"
+                        }
+                verdict = st.session_state.get(verdict_key)
+                if isinstance(verdict, dict) and "error" in verdict:
+                    st.error(verdict["error"])
+                elif isinstance(verdict, dict):
+                    if verdict.get("supported") is True:
+                        st.success("Claims appear supported by the retrieved context.")
+                    elif verdict.get("supported") is False:
+                        st.warning(
+                            "Some claims may not be supported by the retrieved context."
+                        )
+                    else:
+                        st.info("The judge result was inconclusive.")
+                    for claim in verdict.get("unsupported_claims") or []:
+                        st.markdown(f"- {claim}")
+                    if verdict.get("reason"):
+                        st.caption(verdict["reason"])
+                elif verdict is None:
+                    st.caption("No check has been run for this response yet.")
+
+    detail_parts = [
+        f"{result['input_tokens']:,} in",
+        f"{result['output_tokens']:,} out",
+        f"{result['total_tokens']:,} total",
+    ]
+    cost = result["cost_usd"]
+    detail_parts.append(f"${cost:.6f}" if cost is not None else "cost unavailable")
+    relevance_scores = [
+        document.metadata.get("relevance_score")
+        for document in result.get("retrieved_documents", [])
+        if document.metadata.get("relevance_score") is not None
+    ]
+    if relevance_scores:
+        mean_relevance = sum(relevance_scores) / len(relevance_scores)
+        detail_parts.append(f"relevance {mean_relevance:.3f}")
+    st.caption(
+        " · ".join(detail_parts)
+        + f" · Model: {result['model']} · Run #{result['id']}"
+    )
+
+
+MAX_CHECK_CONTEXT_CHARS = 1200
+
+
+def _parse_judge_json(text: str) -> dict | None:
+    cleaned = str(text).strip()
+    if cleaned.startswith("```"):
+        cleaned = cleaned.strip("`").strip()
+    start, end = cleaned.find("{"), cleaned.rfind("}")
+    if start == -1 or end == -1:
+        return None
+    try:
+        return json.loads(cleaned[start : end + 1])
+    except json.JSONDecodeError:
+        return None
+
+
+def _format_context_for_check(documents) -> str:
+    parts = []
+    for index, document in enumerate(documents, start=1):
+        metadata = document.metadata or {}
+        source_name = (
+            metadata.get("source_name")
+            or metadata.get("source")
+            or "Unknown source"
+        )
+        page = metadata.get("page")
+        location = f", page {page}" if page not in (None, "unknown") else ""
+        text = document.page_content.strip()[:MAX_CHECK_CONTEXT_CHARS]
+        parts.append(f"[{index}] {source_name}{location}\n{text}")
+    return "\n\n".join(parts)
 
 
 delete_expired_guest_sessions()
@@ -555,9 +679,7 @@ elif selected_conversation_id != st.session_state.conversation_id:
     st.session_state.conversation_id = selected_conversation_id
     st.rerun()
 
-chat_col, details_col = st.columns([3, 1], gap="large")
-
-with chat_col:
+with st.container():
     if shared_chunk_count:
         st.caption(
             f"Shared knowledge base ready · {shared_chunk_count} chunks. "
@@ -647,28 +769,6 @@ with chat_col:
                             st.info("Conversation history summarized after five exchanges.")
                     except Exception as exc:
                         st.error(f"{selected_strategy} failed: {exc}")
-
-    result = st.session_state.get("last_strategy_result")
-with details_col:
-    st.subheader("Run details")
-    if (
-        result
-        and result["conversation_id"] == st.session_state.conversation_id
-        and st.session_state.get("last_result_strategy") == selected_strategy
-    ):
-        st.divider()
-        metric_col_a, metric_col_b = st.columns(2)
-        metric_col_a.metric("Input tokens", f"{result['input_tokens']:,}")
-        metric_col_b.metric("Output tokens", f"{result['output_tokens']:,}")
-        metric_col_a.metric("Total tokens", f"{result['total_tokens']:,}")
-        cost = result["cost_usd"]
-        metric_col_b.metric(
-            "Cost (USD)",
-            f"${cost:.8f}" if cost is not None else "Unavailable",
-        )
-        st.caption(f"Model: {result['model']} · Run #{result['id']}")
-    else:
-        st.caption("Token usage and response details will appear after a RAG run.")
 
 st.divider()
 st.subheader("Recent usage history")

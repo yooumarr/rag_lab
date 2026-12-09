@@ -10,6 +10,9 @@ __pycache__/
 # Local knowledge-base source documents
 ML DL SL/
 
+# Evaluation reports
+eval/reports/
+
 # Local databases and experiment artifacts
 notes.db
 notes.db-shm
