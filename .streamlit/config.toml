@@ -1,6 +1,6 @@
 [theme]
 primaryColor = "#2563eb"
-paddingTop = "1rem"
+paddingTop = "0.5rem"
 
 [client]
 toolbarMode = "viewer"

@@ -32,10 +32,14 @@ from rag_lab.rag.uploaded_documents import build_uploaded_pdf_retriever
 logger = logging.getLogger(__name__)
 
 st.set_page_config(page_title="RAG Lab", page_icon="🔎", layout="wide")
-st.markdown(
-    "<h1 style='text-align: center; margin-top: 0; margin-bottom: 0.5rem;'>RAG Lab</h1>",
-    unsafe_allow_html=True,
-)
+
+STRATEGIES = {
+    "HyDE": "Hypothetical Document Embeddings: generate a hypothetical answer passage, retrieve relevant documents, then answer using those documents.",
+    "Step back": "Generate a broader question to retrieve background context before answering.",
+    "Multi query": "Generate alternate query phrasings and retrieve documents for each.",
+    "RAG fusion": "Generate multiple queries and combine ranked retrieval results.",
+    "Decomposition": "Split a complex query into smaller questions and answer them together.",
+}
 
 
 def _inject_styles() -> None:
@@ -359,6 +363,10 @@ if user_id is not None:
         _logout()
 
 if current_user is None and not guest_session_id:
+    st.markdown(
+        "<h1 style='text-align: center; margin-top: 0; margin-bottom: 0.5rem;'>RAG Lab</h1>",
+        unsafe_allow_html=True,
+    )
     access_mode = st.session_state.get("access_mode", "login")
 
     if access_mode == "login":
@@ -488,6 +496,17 @@ if current_user is None and not guest_session_id:
 
     st.stop()
 
+title_col, config_col = st.columns([1, 2], gap="large", vertical_alignment="center")
+with title_col:
+    st.markdown(
+        "<h1 style='text-align: left; margin-top: 0; margin-bottom: 0;'>RAG Lab</h1>",
+        unsafe_allow_html=True,
+    )
+with config_col:
+    st.subheader("Query configuration")
+    selected_strategy = st.selectbox("Query strategy", list(STRATEGIES))
+    st.info(STRATEGIES[selected_strategy])
+
 owner_id = (
     f"user:{current_user['id']}"
     if current_user
@@ -547,17 +566,6 @@ else:
         on_click=_clear_guest_state,
         type="secondary",
     )
-st.sidebar.header("Query configuration")
-
-strategies = {
-    "HyDE": "Hypothetical Document Embeddings: generate a hypothetical answer passage, retrieve relevant documents, then answer using those documents.",
-    "Step back": "Generate a broader question to retrieve background context before answering.",
-    "Multi query": "Generate alternate query phrasings and retrieve documents for each.",
-    "RAG fusion": "Generate multiple queries and combine ranked retrieval results.",
-    "Decomposition": "Split a complex query into smaller questions and answer them together.",
-}
-selected_strategy = st.sidebar.selectbox("Query strategy", list(strategies))
-st.sidebar.info(strategies[selected_strategy])
 
 uploaded_files = st.sidebar.file_uploader(
     "Upload PDF documents",
