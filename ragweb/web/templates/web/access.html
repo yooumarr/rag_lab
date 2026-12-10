@@ -1,0 +1,47 @@
+{% extends "web/base.html" %}
+{% block body %}
+<main class="access">
+  <header class="access-intro">
+    <h1 class="access-title">Welcome to RAG Lab</h1>
+    <p class="access-tagline">
+      Explore RAG strategies over ML and AI resources or your own PDFs.
+      Inspect retrieved context and save useful answers as private notes.
+    </p>
+  </header>
+
+  {% if flash %}<p class="flash success">{{ flash }}</p>{% endif %}
+
+  <section class="card access-card">
+    <h2>Log in</h2>
+    {% if login_error %}<p class="flash error">{{ login_error }}</p>{% endif %}
+    <form method="post" action="{% url 'login' %}">
+      {% csrf_token %}
+      <label>Username<input type="text" name="username" required maxlength="32" autocomplete="username"></label>
+      <label>Password<input type="password" name="password" required autocomplete="current-password"></label>
+      <button class="primary block" type="submit">Log in</button>
+    </form>
+
+    <div class="access-options">
+      <details class="register-disclosure"{% if register_error %} open{% endif %}>
+        <summary>Create account</summary>
+        {% if register_error %}<p class="flash error">{{ register_error }}</p>{% endif %}
+        <form method="post" action="{% url 'register' %}">
+          {% csrf_token %}
+          <label>Username<input type="text" name="username" required minlength="3" maxlength="32" autocomplete="username"></label>
+          <label>Password (at least 10 characters)<input type="password" name="password" required minlength="10" autocomplete="new-password"></label>
+          <label>Confirm password<input type="password" name="confirm" required autocomplete="new-password"></label>
+          <button class="primary block" type="submit">Create account</button>
+        </form>
+      </details>
+
+      <div class="access-divider"><span>or</span></div>
+
+      <form method="post" action="{% url 'guest' %}" class="guest-form">
+        {% csrf_token %}
+        <button class="ghost block" type="submit">Continue as guest</button>
+        <p class="hint">Try RAG Lab without creating an account.</p>
+      </form>
+    </div>
+  </section>
+</main>
+{% endblock %}

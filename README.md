@@ -1,21 +1,21 @@
 # RAG Lab
 
-An interactive Streamlit app for comparing RAG query strategies over uploaded PDF documents. It includes guest sessions, account-owned notes, usage tracking, and local MCP tools for retrieving a user's saved notes.
+A Django web app for exploring RAG strategies over the shared knowledge base and optional private PDF uploads. It includes guest sessions, accounts, private notes, usage history, and local MCP tools for retrieving saved notes.
 
 ## Run locally
 
 ```powershell
 uv sync
-uv run python -m streamlit run src/rag_lab/app.py
+uv run python ragweb/manage.py runserver
 ```
 
-Set `OPENROUTER_API_KEY` in a local, git-ignored `.env` file before sending prompts. Guest sessions require no account; their chats are removed on explicit exit or after the configured inactivity timeout. Accounts can save responses as private notes.
+Open <http://127.0.0.1:8000/>. Set `OPENROUTER_API_KEY` in a local, git-ignored `.env` file before sending prompts. You can use the app as a guest or create an account; signed-in users can save responses as private notes.
 
 ## Private notes and MCP
 
 Register or log in, then use **Save this response to My Notes** after a RAG answer. Notes are scoped to the account that saved them. The local MCP server exposes only `list_my_notes`, `read_my_note`, and `search_my_notes`; it resolves the account from a bearer token rather than accepting a caller-supplied user ID.
 
-In the signed-in sidebar, open **MCP access** and create a token. Copy it into the local `.env` file as `RAG_LAB_MCP_TOKEN`, then launch the stdio server from the project root:
+Create a token for the account with `note_store.create_mcp_token(owner_id)` and set it in the local `.env` file as `RAG_LAB_MCP_TOKEN`. Then launch the stdio server from the project root:
 
 ```powershell
 uv run python -m rag_lab.mcp_server

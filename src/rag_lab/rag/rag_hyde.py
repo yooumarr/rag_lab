@@ -364,6 +364,21 @@ def get_recent_hyde_runs(
     return [dict(row) for row in rows]
 
 
+def get_run_by_id(run_id: int) -> dict[str, Any] | None:
+    """Return one recorded run (including its query and response) by id."""
+    initialize_usage_database()
+    with sqlite3.connect(DATABASE_PATH) as connection:
+        connection.row_factory = sqlite3.Row
+        row = connection.execute(
+            """SELECT id, created_at, query, response, input_tokens,
+                      output_tokens, total_tokens, cost_usd, model,
+                      conversation_id, strategy
+               FROM hyde_runs WHERE id = ?""",
+            (run_id,),
+        ).fetchone()
+    return None if row is None else dict(row)
+
+
 def _history_as_text(messages: list[dict[str, Any]], summary: str) -> str:
     parts = [f"Conversation summary:\n{summary}"] if summary else []
     if messages:

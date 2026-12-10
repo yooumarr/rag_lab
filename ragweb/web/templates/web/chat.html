@@ -1,0 +1,261 @@
+{% extends "web/base.html" %}
+{% block body %}
+<div class="shell">
+
+  <aside class="panel left">
+    <section>
+      <h2>Query configuration</h2>
+      <form method="get" action="/" id="strategy-form">
+        <input type="hidden" name="c" value="{{ conversation_id|default:'' }}">
+        <label class="field-label">Query strategy
+          <select name="strategy" onchange="this.form.submit()">
+            {% for name, description in strategies.items %}
+              <option value="{{ name }}" {% if name == strategy %}selected{% endif %}>{{ name }}</option>
+            {% endfor %}
+          </select>
+        </label>
+      </form>
+      <p class="callout">{{ strategy_description }}</p>
+    </section>
+
+    <section>
+      <h2>Conversations</h2>
+      <a class="conv new" href="/?strategy={{ strategy|urlencode }}">+ New conversation</a>
+      {% for c in conversations %}
+        <a class="conv" href="/?c={{ c.id }}&amp;strategy={{ strategy|urlencode }}">
+          {{ c.created_at }} · {{ c.id|truncatechars:8 }} · {{ c.message_count }} msgs
+        </a>
+      {% empty %}
+        <p class="hint">No conversations yet.</p>
+      {% endfor %}
+    </section>
+
+    <section>
+      <h2>Documents</h2>
+      <form method="post" action="{% url 'upload' %}" enctype="multipart/form-data" class="upload-form">
+        {% csrf_token %}
+        <input type="file" name="pdfs" multiple accept="application/pdf">
+        <button class="primary block" type="submit">Upload</button>
+      </form>
+      <p class="hint">
+        PDF only, up to 50 MB per file. Private to this session unless you
+        choose to contribute them to the shared knowledge base.
+      </p>
+      {% if upload_active %}
+        <p class="flash success">Private PDFs are indexed and searched.</p>
+        <button class="primary block" type="button" onclick="document.getElementById('contribute-dialog').showModal()">Add to Knowledge Base</button>
+        <dialog id="contribute-dialog">
+          <h2>Contribute to the shared knowledge base</h2>
+          <p class="hint">
+            This makes the uploaded PDF text retrievable by every user of the
+            app. Only continue if you have permission to share these documents.
+          </p>
+          {% if user %}
+            <form method="post" action="{% url 'contribute' %}">{% csrf_token %}
+              <button class="primary" type="submit">Share with everyone</button>
+            </form>
+          {% else %}
+            <p class="flash warn">Sign in to contribute documents.</p>
+          {% endif %}
+          <form method="dialog" class="dialog-actions"><button class="ghost" type="submit">Cancel</button></form>
+        </dialog>
+      {% endif %}
+    </section>
+  </aside>
+
+  <main class="chat">
+    {% if flash %}<p class="flash success">{{ flash }}</p>{% endif %}
+    {% if error %}<p class="flash error">{{ error }}</p>{% endif %}
+
+    {% if kb_chunks %}
+      <p class="kb-note">Shared knowledge base ready · {{ kb_chunks }} chunks. PDF uploads are optional and remain private unless you choose to share them.</p>
+    {% else %}
+      <p class="kb-note warn">The shared knowledge base is empty. Ask questions once its curated sources are ingested, or upload a private PDF.</p>
+    {% endif %}
+
+    {% if conversation %}
+      {% for m in conversation.messages %}
+        <div class="bubble {{ m.role }}">
+          <span class="symbol">{% if m.role == 'user' %}👤{% else %}🤖{% endif %}</span>
+          {% if m.role == 'user' %}<p>{{ m.content }}</p>{% else %}<div class="md">{{ m.html|safe }}</div>{% endif %}
+        </div>
+      {% endfor %}
+    {% else %}
+      <p class="hint center">Start by asking a question below.</p>
+    {% endif %}
+
+    {% if result %}
+      <div class="actions">
+        {% if user %}
+          <form method="post" action="{% url 'save_note' %}">{% csrf_token %}
+            <input type="hidden" name="run_id" value="{{ result.id }}">
+            <input type="hidden" name="strategy" value="{{ result.strategy }}">
+            <input type="hidden" name="c" value="{{ result.conversation_id }}">
+            <button class="save" type="submit">Save response to My Notes</button>
+          </form>
+        {% else %}
+          <button class="save" disabled title="Sign in to save notes">Sign in to save</button>
+        {% endif %}
+        <button class="primary" type="button" onclick="document.getElementById('proof-dialog').showModal()">Retrieved context</button>
+        <button class="primary" type="button" onclick="document.getElementById('strategy-dialog').showModal()">Strategy details</button>
+      </div>
+      <dialog id="proof-dialog">
+        <h2>Retrieved context</h2>
+        {% for p in proof %}
+          <div class="source">
+            <strong>{{ forloop.counter }}. {{ p.name }}</strong> ({{ p.type }}{% if p.page %} · page {{ p.page }}{% endif %})
+            {% if p.score is not None %}<span class="score">· relevance {{ p.score }}</span>{% endif %}
+            {% if p.url %}<div class="url">{{ p.url }}</div>{% endif %}
+            <p class="excerpt">{{ p.excerpt }}…</p>
+          </div>
+        {% empty %}
+          <p class="hint">No context was returned for this response.</p>
+        {% endfor %}
+        <form method="dialog" class="dialog-actions"><button class="primary" type="submit">Close</button></form>
+      </dialog>
+      <dialog id="strategy-dialog">
+        <h2>Strategy details</h2>
+        {% if hypothetical_html %}
+          <p><strong>Hypothetical document</strong></p><div class="md">{{ hypothetical_html|safe }}</div>
+        {% endif %}
+        {% for key, value in details_html %}
+          <p><strong>{{ key|title }}</strong></p><div class="md">{{ value|safe }}</div>
+        {% endfor %}
+        {% if not hypothetical_html and not details_html %}
+          <p class="hint">No additional strategy details for this run.</p>
+        {% endif %}
+        <form method="dialog" class="dialog-actions"><button class="primary" type="submit">Close</button></form>
+      </dialog>
+      <p class="tokens">
+        {{ result.input_tokens }} in · {{ result.output_tokens }} out · {{ result.total_tokens }} total ·
+        {% if result.cost_usd is not None %}${{ result.cost_usd|floatformat:6 }}{% else %}cost unavailable{% endif %}
+        · Model: {{ result.model }} · Run #{{ result.id }}
+      </p>
+    {% endif %}
+
+    <form method="post" action="/" class="ask" id="ask-form">
+      {% csrf_token %}
+      <input type="hidden" name="strategy" value="{{ strategy }}">
+      <input type="hidden" name="conversation_id" value="{{ conversation_id|default:'' }}">
+      <input name="query" id="query-input" placeholder="Ask a question about the shared knowledge base or your PDFs..." autocomplete="off" autofocus>
+      <button class="primary" type="submit">Ask</button>
+    </form>
+  </main>
+  <script>
+    (function () {
+      var form = document.getElementById('ask-form');
+      if (!form) return;
+      form.addEventListener('submit', function (event) {
+        var input = document.getElementById('query-input');
+        var query = (input.value || '').trim();
+        if (!query) { event.preventDefault(); return; }
+        var chat = form.closest('.chat');
+        form.hidden = true;
+        var userBubble = document.createElement('div');
+        userBubble.className = 'bubble user';
+        var userSymbol = document.createElement('span');
+        userSymbol.className = 'symbol';
+        userSymbol.textContent = '\uD83D\uDC64';
+        var userText = document.createElement('p');
+        userText.textContent = query;
+        userBubble.append(userSymbol, userText);
+        var botBubble = document.createElement('div');
+        botBubble.className = 'bubble assistant thinking';
+        var botSymbol = document.createElement('span');
+        botSymbol.className = 'symbol';
+        botSymbol.textContent = '\uD83E\uDD16';
+        var botText = document.createElement('p');
+        botText.textContent = 'Thinking\u2026';
+        botBubble.append(botSymbol, botText);
+        chat.append(userBubble, botBubble);
+        botBubble.scrollIntoView({ block: 'end' });
+      });
+    })();
+  </script>
+
+  <aside class="panel right">
+    <section>
+      <h2>Recent message</h2>
+      {% if panel_run %}
+        <dl class="metrics">
+          <div><dt>Input tokens</dt><dd>{{ panel_run.input_tokens }}</dd></div>
+          <div><dt>Output tokens</dt><dd>{{ panel_run.output_tokens }}</dd></div>
+          <div><dt>Total tokens</dt><dd>{{ panel_run.total_tokens }}</dd></div>
+          <div><dt>Cost (USD)</dt><dd>{% if panel_run.cost_usd is not None %}${{ panel_run.cost_usd|floatformat:6 }}{% else %}unavailable{% endif %}</dd></div>
+        </dl>
+        <p class="hint">Model: {{ panel_run.model }} · Run #{{ panel_run.id }} · {{ panel_run.strategy }}</p>
+        <button class="primary block" type="button" onclick="document.getElementById('faith-dialog').showModal()">Check faithfulness</button>
+        <dialog id="faith-dialog">
+          <h2>Faithfulness check — Run #{{ panel_run.id }}</h2>
+          <p class="hint">Automated self-check of the answer against the retrieved context; not a guarantee. Runs one extra LLM call.</p>
+          <form method="post" action="{% url 'check_faithfulness' %}">{% csrf_token %}
+            <input type="hidden" name="run_id" value="{{ panel_run.id }}">
+            <input type="hidden" name="strategy" value="{{ panel_run.strategy }}">
+            <input type="hidden" name="c" value="{{ conversation_id|default:'' }}">
+            <button class="primary" type="submit">Run check</button>
+          </form>
+          {% if verdict %}
+            <section class="faithfulness-result">
+              {% if verdict.error %}
+                <p class="flash error">{{ verdict.error }}</p>
+              {% elif verdict.supported %}
+                <p class="flash success">Claims appear supported by the retrieved context.</p>
+              {% else %}
+                <p class="flash warn">Some claims may not be supported by the retrieved context.</p>
+              {% endif %}
+              {% if verdict.unsupported_claims %}
+                <ul class="claim-list">
+                  {% for claim in verdict.unsupported_claims %}<li>{{ claim }}</li>{% endfor %}
+                </ul>
+              {% endif %}
+              {% if verdict.reason %}<p class="hint">{{ verdict.reason }}</p>{% endif %}
+            </section>
+            <script>document.getElementById('faith-dialog').showModal();</script>
+          {% else %}
+            <p class="hint">No check has been run yet.</p>
+          {% endif %}
+          <form method="dialog" class="dialog-actions"><button class="ghost" type="submit">Close</button></form>
+        </dialog>
+      {% else %}
+        <p class="hint">Token usage and cost details will appear after a run.</p>
+      {% endif %}
+    </section>
+
+    <section>
+      <button class="primary block" type="button" onclick="document.getElementById('history-dialog').showModal()">Usage History</button>
+      <dialog id="history-dialog">
+        <h2>Usage History — {{ strategy }}</h2>
+        <div class="table-scroll">
+          <table>
+          <thead>
+            <tr><th>When</th><th>Query</th><th>In</th><th>Out</th><th>Total</th><th>Cost</th><th>Model</th></tr>
+          </thead>
+          <tbody>
+            {% for r in runs %}
+              <tr>
+                <td>{{ r.created_at }}</td>
+                <td>{{ r.query|truncatechars:48 }}</td>
+                <td>{{ r.input_tokens }}</td>
+                <td>{{ r.output_tokens }}</td>
+                <td>{{ r.total_tokens }}</td>
+                <td>{% if r.cost_usd is not None %}${{ r.cost_usd|floatformat:6 }}{% else %}-{% endif %}</td>
+                <td>{{ r.model }}</td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="7">No {{ strategy }} runs recorded yet.</td></tr>
+            {% endfor %}
+          </tbody>
+          </table>
+        </div>
+        <form method="dialog" class="dialog-actions"><button class="primary" type="submit">Close</button></form>
+      </dialog>
+    </section>
+
+    <section class="limits">
+      <h2>Limits</h2>
+      <p class="hint">{{ limits.hour }}/hour and {{ limits.day }}/day per {{ user|yesno:"account,guest" }}; {{ limits.global }}/day across the app.</p>
+    </section>
+  </aside>
+
+</div>
+{% endblock %}

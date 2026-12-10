@@ -14,6 +14,9 @@ ML DL SL/
 eval/reports/
 
 # Local databases and experiment artifacts
+ragweb/ragweb.sqlite3
+ragweb/ragweb.sqlite3-shm
+ragweb/ragweb.sqlite3-wal
 notes.db
 notes.db-shm
 notes.db-wal
