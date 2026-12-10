@@ -32,7 +32,7 @@
 
     <section>
       <h2>Documents</h2>
-      <form method="post" action="{% url 'upload' %}" enctype="multipart/form-data" class="upload-form">
+      <form method="post" action="{% url 'upload' %}" enctype="multipart/form-data" class="upload-form" id="upload-form">
         {% csrf_token %}
         <input type="file" name="pdfs" multiple accept="application/pdf">
         <button class="primary block" type="submit">Upload</button>
@@ -42,7 +42,7 @@
         choose to contribute them to the shared knowledge base.
       </p>
       {% if upload_active %}
-        <p class="flash success">Private PDFs are indexed and searched.</p>
+        <p class="flash success compact">Private PDFs are indexed and searched.</p>
         <button class="primary block" type="button" onclick="document.getElementById('contribute-dialog').showModal()">Add to Knowledge Base</button>
         <dialog id="contribute-dialog">
           <h2>Contribute to the shared knowledge base</h2>
@@ -64,7 +64,7 @@
   </aside>
 
   <main class="chat">
-    {% if flash %}<p class="flash success">{{ flash }}</p>{% endif %}
+    {% if flash %}<p class="flash success compact">{{ flash }}</p>{% endif %}
     {% if error %}<p class="flash error">{{ error }}</p>{% endif %}
 
     {% if kb_chunks %}
@@ -258,4 +258,50 @@
   </aside>
 
 </div>
+
+<div class="upload-progress" id="upload-progress" role="status" aria-live="polite" aria-atomic="true" hidden>
+  <section class="upload-progress-card" aria-labelledby="upload-progress-title">
+    <span class="upload-spinner" aria-hidden="true"></span>
+    <h2 id="upload-progress-title">Preparing your PDFs</h2>
+    <p id="upload-progress-description">
+      Uploading your files and preparing them for search. This can take a little while.
+    </p>
+    <div class="upload-progress-track" role="progressbar" aria-label="PDF upload and indexing progress" aria-valuemin="0" aria-valuemax="100" aria-valuetext="In progress; exact progress is unavailable">
+      <span class="upload-progress-indicator" aria-hidden="true"></span>
+    </div>
+    <p class="hint upload-progress-status">Progress is indeterminate while the private search index is built.</p>
+    <p class="upload-progress-label">The processing steps:</p>
+    <ol class="upload-progress-steps">
+      <li>Extract text from PDF pages</li>
+      <li>Split the text into searchable chunks</li>
+      <li>Generate embeddings</li>
+      <li>Index the chunks in your private search index</li>
+    </ol>
+    <p class="hint upload-progress-note">Keep this tab open until processing finishes.</p>
+  </section>
+</div>
+<script>
+  (function () {
+    var form = document.getElementById('upload-form');
+    var input = form && form.querySelector('input[type="file"]');
+    var overlay = document.getElementById('upload-progress');
+    if (!form || !input || !overlay) return;
+
+    form.addEventListener('submit', function () {
+      if (!input.files || input.files.length === 0) return;
+
+      var count = input.files.length;
+      var title = document.getElementById('upload-progress-title');
+      var description = document.getElementById('upload-progress-description');
+      title.textContent = count === 1 ? 'Preparing your PDF' : 'Preparing ' + count + ' PDFs';
+      description.textContent = 'Uploading ' + count + (count === 1 ? ' PDF' : ' PDFs') +
+        ' and preparing ' + (count === 1 ? 'it' : 'them') +
+        ' for search. This can take a little while.';
+      overlay.hidden = false;
+      form.setAttribute('aria-busy', 'true');
+      var button = form.querySelector('button[type="submit"]');
+      if (button) button.disabled = true;
+    });
+  })();
+</script>
 {% endblock %}
